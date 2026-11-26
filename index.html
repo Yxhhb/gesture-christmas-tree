@@ -32,6 +32,8 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(6
 .toolbar .mode strong{font-size:13px;font-weight:500}.toolbar .mode .icon{width:17px;height:17px}
 .footer{border:0;pointer-events:none}.viewer-actions #removePhoto{color:#f4c9ae}
 </style>
+<link rel="stylesheet" href="atelier.css">
+<script src="atelier.js"></script>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
@@ -42,11 +44,21 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(6
 <symbol id="i-ok" viewBox="0 0 24 24"><path d="m9.2 11.3-1.1-5.5c-.4-2 2-2.6 2.6-.8l1.8 5-1-7c-.3-1.8 2.3-2.1 2.6-.4l1.5 6.9-.2-5.2c0-1.7 2.4-1.9 2.6-.1l.7 7c1 5.5-1 9.8-5.4 10.1-3.9.3-6.5-2.1-8.5-5.2-1.3-2.1-.3-4.2 1.6-5.4 1.3-.8 3.2-1 4.6-.1 1.3.7 2 2 1.6 3.5-.4 1.5-2.2 2.7-3.6 2.1-1.2-.4-1.9-1.9-1.2-2.9"/></symbol>
 <symbol id="i-left" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></symbol>
 </defs></svg>
-<main id="page">
-<div id="stage" aria-label="可旋转的金色三维粒子圣诞树"></div>
-<header class="toolbar" aria-label="场景控制"><div class="actions"><button class="action" id="cameraBtn" aria-pressed="false"><svg class="icon"><use href="#i-camera"/></svg><span>开启摄像头</span></button><button id="uploadBtn" class="action primary"><svg class="icon"><use href="#i-image"/></svg><span>添加照片</span></button><input id="files" type="file" accept="image/*,.heic,.heif" multiple hidden></div><div class="controls"><button id="treeBtn" class="mode active" aria-pressed="true"><svg class="icon"><use href="#i-fist"/></svg><span><strong>握拳聚合</strong></span></button>
+<main id="page" class="opening">
+<div id="signature" lang="fr">Lumière de Noël</div><button id="skipIntro">跳过片头</button>
+<div id="stage" aria-label="可旋转的三维粒子圣诞树"></div>
+<header class="toolbar" aria-label="场景控制"><div class="actions"><button class="action" id="cameraBtn" aria-pressed="false"><svg class="icon"><use href="#i-camera"/></svg><span>开启摄像头</span></button><button id="uploadBtn" class="action primary"><svg class="icon"><use href="#i-image"/></svg><span>添加照片</span></button><button class="action tool-icon" id="musicButton" aria-label="背景音乐" title="背景音乐" aria-controls="musicPanel" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24"><path d="M9 17V6l11-3v12M9 9l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></button>
+<button class="action tool-icon" id="visualButton" aria-label="视觉设置" title="视觉设置" aria-controls="visualPanel" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11M10 3v6m5 0v6M6 15v6"/></svg></button>
+<input id="files" type="file" accept="image/*,.heic,.heif" multiple hidden></div><div class="controls"><button id="treeBtn" class="mode active" aria-pressed="true"><svg class="icon"><use href="#i-fist"/></svg><span><strong>握拳聚合</strong></span></button>
 <button id="scatterBtn" class="mode" aria-pressed="false"><svg class="icon"><use href="#i-palm"/></svg><span><strong>张掌散开</strong></span></button>
-<button id="photoBtn" class="mode"><svg class="icon"><use href="#i-ok"/></svg><span><strong>OK 看照片</strong></span></button></div></header>
+<button id="photoBtn" class="mode"><svg class="icon"><use href="#i-ok"/></svg><span><strong>OK 看照片</strong></span></button></div>
+<section id="visualPanel" class="panel" aria-labelledby="visualTitle" inert>
+<h2 id="visualTitle">视觉设置</h2><label>主题预设<select id="theme"></select></label><div id="swatches"></div>
+<div class="colors"><label>主色<input type="color" id="primary"></label><label>点缀色<input type="color" id="accent"></label></div>
+<div id="ranges"></div><button id="resetVisual">恢复默认</button></section>
+<section id="musicPanel" class="panel" aria-labelledby="musicTitle" inert><h2 id="musicTitle">背景音乐</h2>
+<label>曲目<select id="track"></select></label><div class="music-actions"><button id="playMusic">播放</button><button id="muteMusic">静音</button><label><input type="checkbox" id="loopMusic"> 循环</label></div>
+<label class="range-row"><span>音量</span><output id="volumeValue" for="volume"></output><input type="range" id="volume" min="0" max="1" step=".01"></label></section></header>
 <div id="feed" hidden><video id="video" autoplay muted playsinline webkit-playsinline></video></div><div id="pointer" hidden></div>
 <footer class="footer"><div class="statusline"><i class="dot" id="dot"></i><span id="status" role="status">手动模式</span><span class="footerhint">拖动旋转 · 点击照片查看</span></div><span class="album"><svg class="icon"><use href="#i-image"/></svg>场景照片 <span class="count" id="count">00</span></span></footer>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="放大照片" hidden><figure class="lightbox"><img id="largePhoto" alt=""><figcaption class="caption"><span id="photoName"></span><span id="photoStep" class="step"></span></figcaption><div class="viewer-actions"><button id="prev" aria-label="上一张"><svg class="icon"><use href="#i-left"/></svg></button><button id="removePhoto">移除这张</button><button id="closePhoto">回到场景</button><button id="next" aria-label="下一张"><svg class="icon"><use href="#i-right"/></svg></button></div></figure></div>
@@ -119,8 +131,20 @@ const tablet = /iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints>1 &
 let quality = tablet || (navigator.hardwareConcurrency||4)<=4 ? 1 : 3;
 let renderer;
 try{renderer=new T.WebGLRenderer({alpha:false,antialias:false,powerPreference:tablet?"default":"high-performance"});}
-catch(err){$("status").textContent="3D 渲染不可用";notify("浏览器无法启动 WebGL。请开启硬件加速后刷新页面。",0);return;}
+catch(err){$("page").classList.remove("opening"); $("skipIntro").hidden=true; $("status").textContent="3D 渲染不可用";notify("浏览器无法启动 WebGL。请开启硬件加速后刷新页面。",0);return;}
 stage.appendChild(renderer.domElement);
+const visual = loadVisual(), opening = ATELIER.intro;
+const progress = interval => T.MathUtils.smoothstep(introProgress, ...interval);
+let introProgress = 0, introStart = null;
+function finishIntro(){
+  introProgress = 1;
+  $("page").classList.remove("opening"); $("skipIntro").hidden = true;
+}
+$("skipIntro").onclick = finishIntro;
+document.addEventListener("click", () => { if(introProgress < 1) finishIntro(); },true);
+document.addEventListener("keydown", e => { if(e.key === "Escape" && introProgress < 1) finishIntro(); });
+if(matchMedia("(prefers-reduced-motion: reduce)").matches) finishIntro();
+setupMusic(notify);
 const scene=new T.Scene(), world=new T.Group(), camera=new T.OrthographicCamera(-10,10,8,-8,.1,120);
 scene.add(world);
 const sky=document.createElement("canvas"); sky.width=768;sky.height=576;
@@ -138,7 +162,8 @@ function cloudPoint(){
   const az=random()*tau, v=random()*2-1, flat=Math.sqrt(1-v*v), r=C.motion.scatterRadius*(.35+.93*Math.cbrt(random()));
   return [Math.cos(az)*r*flat, v*r*.75+.35, Math.sin(az)*r*flat];
 }
-const count=C.particles.count, pos=[],dest=[],colors=[],sizes=[],seeds=[],kinds=[];
+const count=C.particles.count, pos=[],dest=[],colors=[],sizes=[],seeds=[],kinds=[],bands=[];
+const letters=sampleGreeting(count);
 const swatches=new Map([...C.particles.needles,...C.particles.lights,C.trunk.color].map(s=>[s,new T.Color(s)]));
 for(let i=0;i<count;i++){
   const role=random();
@@ -177,12 +202,21 @@ for(let i=0;i<count;i++){
   }
   pos.push(x,y,z);dest.push(...cloudPoint());const c=swatches.get(color);
   colors.push(c.r*lum,c.g*lum,c.b*lum);sizes.push(size);seeds.push(random()*tau);kinds.push(kind);
+  bands.push(role<C.particles.ribbonShare ? 1 : role<C.particles.ribbonShare+.024 ? 2 : kind ? 3 : 0);
 }
 const geometry=new T.BufferGeometry();
-for(const [name,data,n] of [["position",pos,3],["cloud",dest,3],["tint",colors,3],["pointSize",sizes,1],["phase",seeds,1],["spark",kinds,1]])geometry.setAttribute(name,attribute(data,n));
+for(const [name,data,n] of [["position",pos,3],["cloud",dest,3],["tint",colors,3],["pointSize",sizes,1],["phase",seeds,1],["spark",kinds,1],["letter",letters,2],["band",bands,1]])geometry.setAttribute(name,attribute(data,n));
 const dustMaterial=new T.ShaderMaterial({
-  uniforms:{morph:mix,time:clock,pixel:scale,glow:uniform(C.particles.glow),sizeFactor:uniform(C.particles.size)},
-  vertexShader:`attribute vec3 cloud,tint; attribute float pointSize,phase,spark;
+  uniforms:{morph:mix,time:clock,pixel:scale,glow:uniform(C.particles.glow),sizeFactor:uniform(C.particles.size),
+    gather:uniform(0), reform:uniform(0), birth:uniform(0), textSpan:uniform(1),
+    legacy:uniform(0), primary:uniform(new T.Color()),accent:uniform(new T.Color()),
+    gold:uniform(new T.Color()), ivory:uniform(new T.Color()),
+    dreamLeaf:uniform(new T.Color()), dreamLight:uniform(new T.Color()), twinkle:uniform(.4), flickerTime:uniform(0), softHalo:uniform(0)
+  },
+  vertexShader:`attribute vec3 cloud,tint; attribute float pointSize,phase,spark,band; attribute vec2 letter;
+  uniform float gather,reform,birth,textSpan,legacy,twinkle,flickerTime,softHalo;
+  uniform vec3 primary,accent,gold,ivory,dreamLeaf,dreamLight;
+  varying float opacity;
   uniform float morph,time,pixel,sizeFactor; varying vec3 col; varying float hot;
   void main(){
     vec3 p=mix(position,cloud,morph);
@@ -190,14 +224,36 @@ const dustMaterial=new T.ShaderMaterial({
     p.y+=morph*.19*sin(time*.41+phase);
     p.z+=sin(morph*3.14159)*.85*sin(phase);
     vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
-    float scint=.88+.12*sin(time*(.8+spark)+phase*4.);
-    col=tint*scint;hot=spark;
+    float shine=sin(flickerTime*(.8+spark)+phase*4.);
+    float scint=1.-twinkle*.3*(1.-shine);
+    vec3 leaf=primary*(.36+1.02*fract(phase*1.71));
+    vec3 light=mix(gold,ivory,.22*fract(phase));
+    vec3 themed=band<.5 ? leaf : band<1.5 ? light*(.30+.5*fract(phase)) : band<2.5 ? tint : mix(accent,light,step(.30,fract(phase)))*.82;
+    col=mix(themed,tint*(band<.5 ? dreamLeaf : band<1.5 || band>2.5 ? dreamLight : vec3(1.)),legacy)*scint;
+    hot=spark; opacity=1.;
     gl_PointSize=max(1.,(pointSize*(2.2+2.6*spark))*pixel*sizeFactor);
+    if(reform<1.){
+      vec3 sky=vec3(cloud.x*1.8,cloud.y*1.35,-27.+cloud.z);
+      vec3 title=vec3(letter*textSpan,-27.+.12*sin(phase));
+      // A sparse field stays outside the lettering to preserve serifs and negative space.
+      float ink=step(phase,1.85);
+      vec3 start=mix(sky,mix(sky*.99,title,ink),gather);
+      float arc=sin(reform*3.14159), angle=reform*2.9+phase;
+      vec3 moving=mix(start,mv.xyz,reform);
+      moving.xy+=arc*vec2(cos(angle)*1.8,sin(angle)*1.05);
+      moving.z+=arc*sin(angle)*1.9;
+      gl_Position=projectionMatrix*vec4(moving,1.);
+      col=mix(vec3(.82,.48,.17)*(.66+.34*sin(phase*5.+time)),col,smoothstep(.70,1.,reform));
+      float inkSize=(1.5+1.35*fract(phase*3.))*pixel;
+      gl_PointSize=mix(max(1.,inkSize),gl_PointSize,reform);
+      opacity=mix((.04+.96*ink)*(.16+.84*birth),1.,reform);
+    }
+    hot+=softHalo*.25;
   }`,
-  fragmentShader:`varying vec3 col;varying float hot;uniform float glow;
+  fragmentShader:`varying vec3 col;varying float hot,opacity;uniform float glow;
   void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);
     if(d>1.)discard;float g=exp(-d*5.8)+hot*.16*exp(-d*2.7);
-    gl_FragColor=vec4(col*glow,g);
+    gl_FragColor=vec4(col*glow,g*opacity);
     #include <colorspace_fragment>
   }`,transparent:true,blending:T.AdditiveBlending,depthWrite:false
 });
@@ -223,7 +279,8 @@ for(let j=0;j<10;j++){
 }
 const starGeo=new T.BufferGeometry();starGeo.setAttribute("position",attribute(starVerts,3));starGeo.setAttribute("color",attribute(starColors,3));
 const star=new T.Mesh(starGeo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
-topper.add(star);halo(topper,C.star.haloColor,C.star.haloSize,.85);
+topper.add(star);
+const starHalo=halo(topper,C.star.haloColor,C.star.haloSize,.85);
 function makeFlare(parent,size){
  const c=document.createElement("canvas");c.width=c.height=256;const ctx=c.getContext("2d");ctx.translate(128,128);
  for(let i=0;i<8;i++){ctx.save();ctx.rotate(i*Math.PI/4);const len=i%2?59:124;
@@ -243,6 +300,7 @@ for(let i=0;i<C.ornaments.count;i++){
  const origin=new T.Vector3(Math.cos(a)*r,bottom+h*u-.36,Math.sin(a)*r);
  baubles.push({b,origin,away:new T.Vector3(...cloudPoint())});b.position.copy(origin);
 }
+const decorations = makeDecorations(T,world,envelope,bottom,h,cloudPoint,random);
 const snowPos=[],snowSize=[],snowPhase=[];
 for(let i=0;i<C.sky.snowCount;i++){snowPos.push((random()-.5)*48,(random()-.5)*23,(random()-.5)*18);snowSize.push(.4+random()**3*2.2);snowPhase.push(random()*tau);}
 const snowGeo=new T.BufferGeometry();snowGeo.setAttribute("position",attribute(snowPos,3));snowGeo.setAttribute("s",attribute(snowSize,1));snowGeo.setAttribute("p",attribute(snowPhase,1));
@@ -287,12 +345,13 @@ function resize(){
  const q=C.quality[quality],dpr=Math.min(window.devicePixelRatio||1,q.dpr);
  renderer.setPixelRatio(dpr);renderer.setSize(width,height,false);viewH=Math.max(h*1.32,radius*2.6)*Math.max(1,650/height);
  const viewW=viewH*width/height;
+ dustMaterial.uniforms.textSpan.value=Math.min(viewW*.86,opening.textWidth);
  const offset=0;
  camera.left=-viewW/2;camera.right=viewW/2;camera.top=viewH/2;camera.bottom=-viewH/2;
  const centerY=bottom+h*.45;
  camera.position.set(-offset,centerY+3.54,27);camera.lookAt(-offset,centerY,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
  scale.value=dpr*clamp(height/820,.72,1.7);
- geometry.setDrawRange(0,Math.ceil(count*q.fraction));snowGeo.setDrawRange(0,Math.ceil(C.sky.snowCount*(.35+.65*q.fraction)));
+ geometry.setDrawRange(0,Math.ceil(count*q.fraction));updateSnow();
  releaseTargets();
  if(q.bloomScale>0 && renderer.capabilities.isWebGL2 && renderer.extensions.has("EXT_color_buffer_float")){
   const w=Math.max(1,Math.round(width*dpr)),hh=Math.max(1,Math.round(height*dpr));
@@ -416,7 +475,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Tab"){const tabs=[...viewer.querySelectorAll("button")].filter(b=>!b.hidden),end=e.shiftKey?tabs[0]:tabs.at(-1);
  if(document.activeElement===end){e.preventDefault();(e.shiftKey?tabs.at(-1):tabs[0]).focus();}}
 });
-stage.addEventListener("pointerdown",e=>{if(!e.isPrimary||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:desiredYaw,pitch:desiredPitch,moved:false};stage.setPointerCapture(e.pointerId);});
+stage.addEventListener("pointerdown",e=>{if(introProgress<1||!e.isPrimary||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:desiredYaw,pitch:desiredPitch,moved:false};stage.setPointerCapture(e.pointerId);});
 stage.addEventListener("pointermove",e=>{
  if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(Math.hypot(dx,dy)>5)drag.moved=true;
@@ -569,19 +628,81 @@ async function startCamera(){
  }
 }
 $("cameraBtn").onclick=startCamera;
+const uniforms = dustMaterial.uniforms;
+const targets = {}, dream = ATELIER.themes.dream;
+const warmSurfaces = [...baubleMats, ...floor.children.map(item => item.material), starHalo.material].map(material=>({
+  material, original:material.color.clone(), target:material.color.clone()
+}));
+let legacyTarget, roughnessTarget, skyTarget;
+function updateSnow(){
+  snowGeo.setDrawRange(0,Math.ceil(C.sky.snowCount*(.35+.65*C.quality[quality].fraction)*visual.snow));
+}
+function refreshVisual(){
+  const theme=ATELIER.themes[visual.theme];
+  for (const key of ["primary","accent","gold","ivory"]) {
+    const color=new T.Color(visual[key] || theme[key]);
+    color.offsetHSL(visual.hue/360,0,0);
+    targets[key]=color;
+  }
+  for(const [key,base] of [["primary","dreamLeaf"],["accent","dreamLight"]]){
+    const ref=new T.Color(dream[key]), tint=targets[key];
+    targets[base]=new T.Color(tint.r/ref.r,tint.g/ref.g,tint.b/ref.b);
+  }
+  legacyTarget=visual.theme==="dream" ? 1 : 0;
+  roughnessTarget=theme.roughness;
+  skyTarget=theme.sky;
+  for(const surface of warmSurfaces)surface.target.copy(surface.original).offsetHSL(visual.hue/360,0,0);
+  updateSnow();
+}
+refreshVisual();
+for(const key of Object.keys(targets))uniforms[key].value.copy(targets[key]);
+uniforms.legacy.value=legacyTarget;
+setupControls(visual,refreshVisual);
+function updateLook(dt){
+  const ease=1-Math.exp(-dt*7);
+  for(const key in targets) uniforms[key].value.lerp(targets[key],ease);
+  for(const surface of warmSurfaces)surface.material.color.lerp(surface.target,ease);
+  uniforms.legacy.value=T.MathUtils.lerp(uniforms.legacy.value,legacyTarget,ease);
+  scene.backgroundIntensity=T.MathUtils.lerp(scene.backgroundIntensity,skyTarget,ease);
+  uniforms.sizeFactor.value=C.particles.size*visual.size;
+  uniforms.glow.value=C.particles.glow*visual.brightness;
+  uniforms.twinkle.value=visual.twinkle;
+  uniforms.flickerTime.value+=dt*visual.speed;
+  uniforms.softHalo.value=fullTarget ? 0 : visual.bloom;
+  combine.uniforms.strength.value=visual.bloom;
+  decorations.update(mix.value,progress(opening.reveal)*(1-uniforms.legacy.value),visual.size,uniforms,roughnessTarget,ease);
+}
 let prevTime=0,totalMs=0,samples=0,fastWindows=0;
 function frame(t){
  frameId=requestAnimationFrame(frame);const ms=prevTime?t-prevTime:16.67;prevTime=t;
  const dt=Math.min(ms/1000,.07);elapsed+=dt*C.motion.speed;clock.value=elapsed;
- if(!drag&&!session?.anchor&&mode==="tree"&&viewer.hidden)desiredYaw+=dt*C.motion.spin*C.motion.speed;
+ if(introProgress<1){
+   introStart??=t;
+   introProgress=Math.min(1,(t-introStart)/(1000*opening.seconds));
+   if(introProgress>=1)finishIntro();
+ }
+ uniforms.birth.value=T.MathUtils.smoothstep(introProgress,0,.18);
+ uniforms.gather.value=progress(opening.gather);
+ uniforms.reform.value=progress(opening.dissolve);
+ const reveal=progress(opening.reveal), ring=progress(opening.ring);
+ snow.visible=reveal>0;
+ snow.material.uniforms.tint.value.set(C.sky.snowColor).multiplyScalar(reveal);
+ updateLook(dt);
+ if(introProgress===1&&!drag&&!session?.anchor&&mode==="tree"&&viewer.hidden)desiredYaw+=dt*C.motion.spin*C.motion.speed*visual.spin;
  const f=1-Math.exp(-dt*C.motion.follow);
  yaw+=(desiredYaw-yaw)*f;pitch+=(desiredPitch-pitch)*f;world.rotation.set(pitch,yaw,0,"YXZ");
  const m=mix.value;
- topper.scale.setScalar(C.star.size*Math.max(.001,1-m));topper.visible=m<.995;
- star.rotation.y=-yaw;flare.material.opacity=.76+.17*Math.sin(elapsed*1.57);
- floor.visible=m<.999;floor.scale.setScalar(1+m*.26);
- for(const item of floor.children){const mat=item.material;mat.userData.baseOpacity??=mat.opacity;mat.opacity=mat.userData.baseOpacity*(1-m); }
- for(const {b,origin,away} of baubles)b.position.lerpVectors(origin,away,m);
+ topper.scale.setScalar(C.star.size*reveal*Math.max(.001,1-m));topper.visible=m<.995;
+ star.rotation.y=-yaw;
+ starHalo.material.opacity=Math.min(.92,.39+visual.bloom*.63+.16*uniforms.legacy.value);
+ flare.material.opacity=.57+.19*uniforms.legacy.value+.14*Math.sin(elapsed*1.57);
+ floor.visible=m<.999;floor.scale.setScalar((.28+.72*ring)*(1+m*.26));
+ for(const item of floor.children){const mat=item.material;mat.userData.baseOpacity??=mat.opacity;mat.opacity=mat.userData.baseOpacity*(1-m)*ring; }
+ for(const {b,origin,away} of baubles){
+   b.position.lerpVectors(origin,away,m);
+   b.userData.radius??=b.scale.x;
+   b.scale.setScalar(b.userData.radius*reveal*visual.size);
+ }
  rotationInverse.copy(world.quaternion).invert();camera.getWorldQuaternion(cameraOrientation);
  for(const p of photos){
   p.mesh.position.lerpVectors(p.origin,p.away,m);
