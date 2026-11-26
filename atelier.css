@@ -29,25 +29,19 @@
 .range-row { display: grid; grid-template-columns: 1fr auto; align-items: center; margin: 4px 0 8px; }
 .range-row output { color: #bfb79f; font: 11px/1.5 ui-monospace,monospace; }
 .range-row input { grid-column: 1 / -1; margin: 0; height: 18px; width: 100%; }
-.panel button, #skipIntro { font: inherit; background: #272c25; border: 1px solid #b99f6b55; border-radius: 7px; padding: 5px 12px; color: #e2d3b5; }
+.panel button { font: inherit; background: #272c25; border: 1px solid #b99f6b55; border-radius: 7px; padding: 5px 12px; color: #e2d3b5; }
 #resetVisual { width: 100%; }
-#replayIntro { pointer-events:auto; color:#d9c7a4; font:inherit; border:0; border-radius:5px; padding:6px 10px; background:#151b17b8; }
-#replayIntro:hover { background:#2a3028; }
-.opening #feed { visibility:hidden; }
 .music-actions label { margin-left: auto; }
 .music-actions { margin-bottom: 5px; }
 #signature { position:absolute; pointer-events:none; top: var(--top); left: max(24px,env(safe-area-inset-left));
-  font: italic 22px/40px Georgia,"Times New Roman",serif; letter-spacing: -.035em; color: #dbc59d; }
-#page .toolbar, #page .footer, #signature { transition: opacity .45s, visibility .45s; }
-.opening .toolbar, .opening .footer, .opening #signature { opacity: 0; visibility: hidden; pointer-events:none; }
-#skipIntro { position: absolute; bottom: max(26px,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-  padding: 6px 16px; background: #10151199; border-radius: 20px; font-size: 12px; letter-spacing: .1em; }
-@media(max-width:700px){#signature{display:none}.toolbar{right:12px}.toolbar .actions{gap:4px}}
+  font: italic 400 22px/40px "Palatino Linotype","Book Antiqua",Georgia,"Songti SC","SimSun",serif;
+  letter-spacing:.015em; white-space:nowrap; color:#dbc59d; }
+@media(max-width:700px){#signature{left:max(14px,env(safe-area-inset-left));font-size:18px}.toolbar{right:max(12px,env(safe-area-inset-right))}.toolbar .actions{gap:4px}}
+@media(max-width:520px){#signature{top:calc(var(--top) + 94px);font-size:16px;line-height:28px}}
 @media(max-height:660px){.panel{max-height:calc(100dvh - 116px)}}
-@media(prefers-reduced-motion:reduce){.panel,#page .toolbar,#page .footer,#signature{transition:none}}
+@media(prefers-reduced-motion:reduce){.panel{transition:none}}
 
 
-#page .toolbar, #page .footer, #signature { transition-duration: .25s; }
 .range-row input { appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; }
 .range-row input::-webkit-slider-runnable-track { height: 4px; background: #41483d; border-radius: 4px; }
 .range-row input::-webkit-slider-thumb { appearance: none; width: 13px; height: 13px; border-radius: 50%; margin-top: -4.5px; background: #e7d2a8; }
