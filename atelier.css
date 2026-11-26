@@ -31,6 +31,9 @@
 .range-row input { grid-column: 1 / -1; margin: 0; height: 18px; width: 100%; }
 .panel button, #skipIntro { font: inherit; background: #272c25; border: 1px solid #b99f6b55; border-radius: 7px; padding: 5px 12px; color: #e2d3b5; }
 #resetVisual { width: 100%; }
+#replayIntro { pointer-events:auto; color:#d9c7a4; font:inherit; border:0; border-radius:5px; padding:6px 10px; background:#151b17b8; }
+#replayIntro:hover { background:#2a3028; }
+.opening #feed { visibility:hidden; }
 .music-actions label { margin-left: auto; }
 .music-actions { margin-bottom: 5px; }
 #signature { position:absolute; pointer-events:none; top: var(--top); left: max(24px,env(safe-area-inset-left));

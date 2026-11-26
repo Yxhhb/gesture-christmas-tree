@@ -60,7 +60,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(6
 <label>曲目<select id="track"></select></label><div class="music-actions"><button id="playMusic">播放</button><button id="muteMusic">静音</button><label><input type="checkbox" id="loopMusic"> 循环</label></div>
 <label class="range-row"><span>音量</span><output id="volumeValue" for="volume"></output><input type="range" id="volume" min="0" max="1" step=".01"></label></section></header>
 <div id="feed" hidden><video id="video" autoplay muted playsinline webkit-playsinline></video></div><div id="pointer" hidden></div>
-<footer class="footer"><div class="statusline"><i class="dot" id="dot"></i><span id="status" role="status">手动模式</span><span class="footerhint">拖动旋转 · 点击照片查看</span></div><span class="album"><svg class="icon"><use href="#i-image"/></svg>场景照片 <span class="count" id="count">00</span></span></footer>
+<footer class="footer"><div class="statusline"><i class="dot" id="dot"></i><span id="status" role="status">手动模式</span><span class="footerhint">拖动旋转 · 点击照片查看</span></div><button id="replayIntro" hidden>↻ 重播开屏</button><span class="album"><svg class="icon"><use href="#i-image"/></svg>场景照片 <span class="count" id="count">00</span></span></footer>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="放大照片" hidden><figure class="lightbox"><img id="largePhoto" alt=""><figcaption class="caption"><span id="photoName"></span><span id="photoStep" class="step"></span></figcaption><div class="viewer-actions"><button id="prev" aria-label="上一张"><svg class="icon"><use href="#i-left"/></svg></button><button id="removePhoto">移除这张</button><button id="closePhoto">回到场景</button><button id="next" aria-label="下一张"><svg class="icon"><use href="#i-right"/></svg></button></div></figure></div>
 <div id="notice" role="status" hidden></div>
 </main>
@@ -135,15 +135,24 @@ catch(err){$("page").classList.remove("opening"); $("skipIntro").hidden=true; $(
 stage.appendChild(renderer.domElement);
 const visual = loadVisual(), opening = ATELIER.intro;
 const progress = interval => T.MathUtils.smoothstep(introProgress, ...interval);
-let introProgress = 0, introStart = null;
+let introProgress = 0;
 function finishIntro(){
   introProgress = 1;
-  $("page").classList.remove("opening"); $("skipIntro").hidden = true;
+  $("page").classList.remove("opening"); $("skipIntro").hidden = true; $("replayIntro").hidden = false;
 }
+$("replayIntro").onclick = e => {
+  setMode("tree");
+  if (session) { session.anchor = null; session.active = ""; session.candidate = ""; }
+  $("pointer").hidden = true;
+  introProgress = 0;
+  $("page").classList.add("opening"); $("skipIntro").hidden = false; $("replayIntro").hidden = true;
+  if(e.detail === 0) $("skipIntro").focus({preventScroll:true});
+};
 $("skipIntro").onclick = finishIntro;
 document.addEventListener("click", () => { if(introProgress < 1) finishIntro(); },true);
 document.addEventListener("keydown", e => { if(e.key === "Escape" && introProgress < 1) finishIntro(); });
-if(matchMedia("(prefers-reduced-motion: reduce)").matches) finishIntro();
+const explicitIntro = new URLSearchParams(location.search).get("intro") === "1";
+if(!explicitIntro && matchMedia("(prefers-reduced-motion: reduce)").matches) finishIntro();
 setupMusic(notify);
 const scene=new T.Scene(), world=new T.Group(), camera=new T.OrthographicCamera(-10,10,8,-8,.1,120);
 scene.add(world);
@@ -548,7 +557,7 @@ function classify(points,aspect=1,normalized=false){
  return "";
 }
 function onHand(results,s){
- if(s!==session)return;
+ if(s!==session || introProgress<1)return;
  const now=performance.now(), pts=results.multiHandLandmarks?.[0];
  const prev=s.candidate;
  if(!pts){
@@ -677,8 +686,8 @@ function frame(t){
  frameId=requestAnimationFrame(frame);const ms=prevTime?t-prevTime:16.67;prevTime=t;
  const dt=Math.min(ms/1000,.07);elapsed+=dt*C.motion.speed;clock.value=elapsed;
  if(introProgress<1){
-   introStart??=t;
-   introProgress=Math.min(1,(t-introStart)/(1000*opening.seconds));
+   // Count presented frames so a background tab or first shader compile cannot consume the opening.
+   introProgress=Math.min(1,introProgress+Math.min(ms,160)/(1000*opening.seconds));
    if(introProgress>=1)finishIntro();
  }
  uniforms.birth.value=T.MathUtils.smoothstep(introProgress,0,.18);
@@ -707,7 +716,7 @@ function frame(t){
  for(const p of photos){
   p.mesh.position.lerpVectors(p.origin,p.away,m);
   p.mesh.quaternion.copy(rotationInverse).multiply(cameraOrientation);p.mesh.rotateZ(p.tilt);
-  p.mesh.scale.setScalar(1+.61*m);
+  p.mesh.scale.setScalar(reveal*(1+.61*m));
  }
  render();
  if(ms<220){totalMs+=ms;samples++;}else if(ms<3000){totalMs+=160;samples++;}

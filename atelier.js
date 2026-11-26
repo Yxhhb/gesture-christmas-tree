@@ -17,7 +17,7 @@ const ATELIER = {
     snow: ["飘雪密度", 0, 1, .01, .65, ""],
     spin: ["自动旋转", 0, 2, .05, 1, "×"]
   },
-  intro: { seconds: 4.75, gather: [.06,.37], dissolve: [.51,.9], reveal: [.78,.98], ring: [.85,1], textWidth: 15.8 },
+  intro: { seconds: 4.75, gather: [.06,.32], dissolve: [.60,.9], reveal: [.78,.98], ring: [.85,1], textWidth: 15.8 },
   ornaments: { counts: [136, 68, 48], radius: [.059,.073,.062], variation: [.15,.11,.12] },
   music: {
     tracks: [
