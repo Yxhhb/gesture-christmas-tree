@@ -183,25 +183,38 @@ function setupMusic(notify) {
 
 function sampleGreeting(count) {
   const canvas = document.createElement("canvas");
-  canvas.width = 1400; canvas.height = 180;
+  canvas.width = 1700; canvas.height = 460;
   const ctx = canvas.getContext("2d", {willReadFrequently:true});
-  ctx.font = '96px Georgia,"Times New Roman",serif';
-  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "white";
-  const words = "MERRY CHRISTMAS";
-  const width = ctx.measureText(words).width;
-  ctx.fillText(words,canvas.width/2,canvas.height/2);
+  const words = "Merry Christmas";
+  ctx.font = '180px "Edwardian Script ITC","Snell Roundhand","Segoe Script","Brush Script MT",cursive';
+  const ink = ctx.measureText(words);
+  const width = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
+  const height = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent;
+  const scale = Math.min(1,(canvas.width-120)/width,(canvas.height-100)/height);
+  ctx.translate(canvas.width/2,canvas.height/2);
+  ctx.scale(scale,scale);
+  ctx.fillStyle = "white";
+  ctx.fillText(words,ink.actualBoundingBoxLeft-width/2,(ink.actualBoundingBoxAscent-ink.actualBoundingBoxDescent)/2);
+
+  // A tapered pen flourish follows the last word, leaving room for the y descender.
+  const baseline = height*.42;
+  ctx.beginPath();
+  ctx.moveTo(-width*.035,baseline+18);
+  ctx.bezierCurveTo(width*.11,baseline-10,width*.31,baseline+29,width*.48,baseline-4);
+  ctx.bezierCurveTo(width*.33,baseline+35,width*.12,baseline-4,-width*.035,baseline+18);
+  ctx.fill();
   const pixels = ctx.getImageData(0,0,canvas.width,canvas.height).data, samples = [];
   for(let y=0;y<canvas.height;y+=2) {
     for(let x=0;x<canvas.width;x+=2) {
-      if(pixels[(y*canvas.width+x)*4+3]>95) samples.push([x,y]);
+      if(pixels[(y*canvas.width+x)*4+3]>64) samples.push([x,y]);
     }
   }
-  const points = new Float32Array(count*2);
+  const points = new Float32Array(count*2), span=width*scale;
   for(let i=0;i<count;i++){
-    // Uniform random coverage even when adaptive quality draws only a prefix.
-    const [x,y] = samples[Math.floor(Math.random()*samples.length)];
-    points[i*2]=(x+Math.random()*1.5-canvas.width/2)/width;
-    points[i*2+1]=(canvas.height/2-y-Math.random()*1.5)/width;
+    // Cover the fine strokes evenly, including on lower particle budgets.
+    const [x,y] = samples[Math.floor(((i*.61803398875)%1)*samples.length)];
+    points[i*2]=(x+Math.random()-canvas.width/2)/span;
+    points[i*2+1]=(canvas.height/2-y-Math.random())/span;
   }
   return points;
 }

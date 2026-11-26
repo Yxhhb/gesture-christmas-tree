@@ -245,7 +245,7 @@ const dustMaterial=new T.ShaderMaterial({
       vec3 sky=vec3(cloud.x*1.8,cloud.y*1.35,-27.+cloud.z);
       vec3 title=vec3(letter*textSpan,-27.+.12*sin(phase));
       // A sparse field stays outside the lettering to preserve serifs and negative space.
-      float ink=step(phase,1.85);
+      float ink=step(phase,2.5);
       vec3 start=mix(sky,mix(sky*.99,title,ink),gather);
       float arc=sin(reform*3.14159), angle=reform*2.9+phase;
       vec3 moving=mix(start,mv.xyz,reform);
