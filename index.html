@@ -352,6 +352,10 @@ function closePhoto(animate=true){
  if(!animate){finish();return;}
  gsap.to(viewer,{opacity:0,duration:.2,onComplete:finish});
 }
+function updatePhotoNavigation(){
+ $("photoStep").textContent=`${selected+1} / ${photos.length}`;
+ $("prev").hidden=$("next").hidden=photos.length<2;
+}
 function showPhoto(index){
  if(!photos.length){notify("先点「添加照片」，再用 OK 手势放大查看。");return;}
  selected=(index+photos.length)%photos.length;
@@ -359,8 +363,7 @@ function showPhoto(index){
  if(wasHidden)restoreFocus=document.activeElement;
  gsap.killTweensOf([viewer,document.querySelector(".lightbox")]);
  $("largePhoto").src=photo.url;$("largePhoto").alt=$("photoName").textContent=photo.name;
- $("photoStep").textContent=`${selected+1} / ${photos.length}`;
- $("prev").hidden=$("next").hidden=photos.length<2;
+ updatePhotoNavigation();
  viewer.hidden=false;$("pointer").hidden=true;
  gsap.fromTo(viewer,{opacity:wasHidden?0:1},{opacity:1,duration:.24});
  gsap.fromTo(".lightbox",{opacity:.5,scale:wasHidden?.89:.98},{opacity:1,scale:1,duration:.35,ease:"power2.out"});
@@ -379,15 +382,72 @@ function inspectPhoto(x=width*.5,y=height*.5){
  if(!photos.length){notify("先点「添加照片」，再用 OK 手势放大查看。");return;}
  const i=nearestPhoto(x,y);showPhoto(i<0?0:i);
 }
-async function decodePhoto(file){
- const sourceURL=URL.createObjectURL(file),img=new Image();
+// Auto-incremented keys preserve upload order and the scatter sequence after removals.
+let photoDB=null,canSavePhotos=true;
+function openPhotoDatabase(){
+ return new Promise(resolve=>{
+  const request=indexedDB.open("noel-atelier-db",1);
+  let abandoned=false;
+  function useMemory(){abandoned=true;clearTimeout(timer);resolve(null);}
+  const timer=setTimeout(useMemory,3000);
+  request.onerror=request.onblocked=useMemory;
+  request.onupgradeneeded=()=>request.result.createObjectStore("photos",{keyPath:"id",autoIncrement:true});
+  request.onsuccess=()=>{
+   clearTimeout(timer);
+   const db=request.result;
+   if(abandoned){db.close();return;}
+   db.onversionchange=()=>{db.close();photoDB=null;};
+   resolve(db);
+  };
+ });
+}
+function photoStoreRequest(mode,operation){
+ return new Promise((resolve,reject)=>{
+  const tx=photoDB.transaction("photos",mode);
+  const request=operation(tx.objectStore("photos"));
+  tx.oncomplete=()=>resolve(request.result);
+  tx.onabort=()=>reject(tx.error);
+ });
+}
+async function savePhoto(record){
+ if(!photoDB||!canSavePhotos)return;
+ try{
+  return await photoStoreRequest("readwrite",store=>{
+   const added=store.add(record);
+   // Check the shared limit in the same transaction, including uploads from other tabs.
+   const count=store.count();
+   count.onsuccess=()=>{if(count.result>C.photos.max)store.transaction.abort();};
+   return added;
+  });
+ }catch{canSavePhotos=false;}
+}
+async function restorePhotos(){
+ try{
+  photoDB=await openPhotoDatabase();
+  if(!photoDB)return;
+  const records=await photoStoreRequest("readonly",store=>store.getAll(undefined,C.photos.max));
+  for(const record of records){
+   if(!(record.blob instanceof Blob)||typeof record.name!=="string")continue;
+   try{await decodePhoto(record.blob,record.name,record);}catch{/* Skip unreadable images. */}
+  }
+ }catch{photoDB?.close();photoDB=null;}
+}
+async function compressPhoto(img){
+ const w=img.naturalWidth,h=img.naturalHeight;
+ const factor=Math.min(1,C.photos.longEdge/Math.max(w,h)),full=document.createElement("canvas");
+ full.width=Math.max(1,Math.round(w*factor));full.height=Math.max(1,Math.round(h*factor));
+ const ctx=full.getContext("2d");ctx.fillStyle="#171c19";ctx.fillRect(0,0,full.width,full.height);ctx.drawImage(img,0,0,full.width,full.height);
+ const blob=await new Promise(resolve=>full.toBlob(resolve,"image/jpeg",.88));
+ full.width=full.height=1;
+ if(!blob)throw Error("decode failed");
+ return blob;
+}
+async function decodePhoto(source,name,saved){
+ const sourceURL=URL.createObjectURL(source),img=new Image();
  try{
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=sourceURL;});
   const w=img.naturalWidth,h=img.naturalHeight;if(!(w&&h))throw Error("empty image");
-  const factor=Math.min(1,C.photos.longEdge/Math.max(w,h)),full=document.createElement("canvas");
-  full.width=Math.max(1,Math.round(w*factor)); full.height=Math.max(1,Math.round(h*factor));
-  const ctx=full.getContext("2d");ctx.fillStyle="#171c19";ctx.fillRect(0,0,full.width,full.height);ctx.drawImage(img,0,0,full.width,full.height);
-  const blob=await new Promise(resolve=>full.toBlob(resolve,"image/jpeg",.88));if(!blob)throw Error("decode failed");
+  const blob=saved?source:await compressPhoto(img);
   const card=document.createElement("canvas"),ratio=clamp(w/h,.62,1.65),edge=C.photos.thumbEdge;
   card.width=Math.round(edge*Math.min(1,ratio))+12;card.height=Math.round(edge/Math.max(1,ratio))+19;
   const cc=card.getContext("2d");cc.fillStyle="#f1e6c8";cc.fillRect(0,0,card.width,card.height);
@@ -396,29 +456,38 @@ async function decodePhoto(file){
   const tex=new T.CanvasTexture(card);tex.colorSpace=T.SRGBColorSpace;
   const mesh=new T.Mesh(new T.PlaneGeometry(C.photos.height*card.width/card.height,C.photos.height),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));
   // Reuse vacant hanging slots independently of the scatter sequence.
-  let treeSlot=0;
-  while(photos.some(photo=>photo.treeSlot===treeSlot))treeSlot++;
+  const occupied=slot=>photos.some(photo=>photo.treeSlot===slot);
+  let treeSlot=saved?.treeSlot;
+  if(!Number.isInteger(treeSlot)||treeSlot<0||treeSlot>=C.photos.max||occupied(treeSlot)){
+   treeSlot=0;while(occupied(treeSlot))treeSlot++;
+  }
   const front=C.photos.frontSlots[treeSlot];
   const level=front ? front.level : .17+.64*((treeSlot*.381966+.32)%1);
-  const angle=front ? Math.PI/2+yaw+front.angle : treeSlot*2.39996+1.25;
+  const angle=treeSlot===saved?.treeSlot && Number.isFinite(saved.angle) ? saved.angle :
+   (front ? Math.PI/2+yaw+front.angle : treeSlot*2.39996+1.25);
   const r=envelope(level)+C.photos.shellOffset;
   const origin=new T.Vector3(Math.cos(angle)*r,bottom+level*C.tree.height-.28,Math.sin(angle)*r);
-  const i=nextPhotoSlot++;
+  const id=saved?.id ?? await savePhoto({blob,name,treeSlot,angle});
+  const i=id==null?nextPhotoSlot:id-1;
+  nextPhotoSlot=Math.max(nextPhotoSlot,i+1);
   // A shallow shell keeps photos readable in the expanded cloud.
   const scatterA=(i*2.39996+.7),sr=2.1+2.8*Math.sqrt(((i*.618+.4)%1));
   const away=new T.Vector3(Math.cos(scatterA)*sr,Math.sin(scatterA)*sr*.87+.4,1.4+1.7*Math.sin(i*1.6));
   mesh.position.lerpVectors(origin,away,mix.value);world.add(mesh);
-  photos.push({mesh,origin,away,treeSlot,url:URL.createObjectURL(blob),name:file.name,tilt:Math.sin(i*1.3+.4)*.085});
-  full.width=full.height=1;
+  photos.push({id,mesh,origin,away,treeSlot,url:URL.createObjectURL(blob),name,tilt:Math.sin(i*1.3+.4)*.085});
+  $("count").textContent=String(photos.length).padStart(2,"0");
+  if(!viewer.hidden)updatePhotoNavigation();
  }finally{img.removeAttribute("src");URL.revokeObjectURL(sourceURL);}
 }
+const photosReady=restorePhotos();
 $("uploadBtn").onclick=()=>$("files").click();
 $("files").onchange=async event=>{
  const files=Array.from(event.target.files);event.target.value="";
  if(uploading||!files.length)return;uploading=true;$("uploadBtn").disabled=true;
+ await photosReady;
  let loaded=0,failed=0;const allowed=Math.min(files.length,C.photos.max-photos.length);
  try{for(const file of files.slice(0,allowed)){
-  try{await decodePhoto(file);loaded++;$("count").textContent=String(photos.length).padStart(2,"0");}
+  try{await decodePhoto(file,file.name);loaded++;}
   catch{failed++;}
  }}finally{uploading=false;$("uploadBtn").disabled=false;}
  const notes=[];if(loaded)notes.push(`已将 ${loaded} 张照片挂入场景`);if(failed)notes.push(`${failed} 张无法解码，可改用 JPEG 或 PNG`);
@@ -437,6 +506,7 @@ $("treeBtn").onclick=()=>setMode("tree");$("scatterBtn").onclick=()=>setMode("sc
 $("removePhoto").onclick=()=>{
  if(viewer.hidden||selected<0)return;
  const [photo]=photos.splice(selected,1);
+ if(photoDB&&photo.id!=null)photoStoreRequest("readwrite",store=>store.delete(photo.id)).catch(()=>{});
  world.remove(photo.mesh);
  photo.mesh.geometry.dispose();photo.mesh.material.map.dispose();photo.mesh.material.dispose();
  if(photos.length)showPhoto(Math.min(selected,photos.length-1));else closePhoto(false);
